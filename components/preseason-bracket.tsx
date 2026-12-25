@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 import useSWR from 'swr'
-import { CircleDot, Pencil, Swords, Trophy, X } from 'lucide-react'
+import { CircleDot, Pencil, Shuffle, Swords, Trophy, X } from 'lucide-react'
 
 type PlayerLite = { id: number; name: string; dept: string; avatar: string; logo: string | null }
 type BracketMatch = {
@@ -329,9 +329,101 @@ function ScoreDialog({
   )
 }
 
+function DrawDialog({ onClose, onDone }: { onClose: () => void; onDone: () => Promise<unknown> }) {
+  const [pending, setPending] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onClose()
+    }
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [onClose])
+
+  async function redraw() {
+    setPending(true)
+    setError(null)
+    try {
+      const response = await fetch('/api/preseason/draw', { method: 'POST' })
+      if (!response.ok) {
+        const data = (await response.json().catch(() => null)) as { error?: string } | null
+        setError(data?.error ?? 'Gagal mengundi ulang bracket.')
+        return
+      }
+      await onDone()
+      onClose()
+    } catch {
+      setError('Tidak bisa menghubungi server.')
+    } finally {
+      setPending(false)
+    }
+  }
+
+  return (
+    <div
+      className="fixed inset-0 z-50 grid place-items-center bg-black/70 p-4 backdrop-blur-sm"
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget) onClose()
+      }}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="preseason-draw-title"
+        className="w-full max-w-sm rounded-2xl border border-white/10 bg-[#0d151d] p-6 shadow-2xl"
+      >
+        <div className="mb-4 flex items-start justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <div className="grid size-9 place-items-center rounded-xl bg-[#b6e640]/15 text-[#b6e640]">
+              <Shuffle size={17} />
+            </div>
+            <div>
+              <h2 id="preseason-draw-title" className="text-sm font-bold">
+                Undi ulang bracket?
+              </h2>
+              <p className="text-[11px] text-white/40">Play-off &amp; 16 Besar</p>
+            </div>
+          </div>
+          <button type="button" onClick={onClose} aria-label="Tutup" className="rounded-lg p-1 text-white/40 transition hover:text-white">
+            <X size={16} />
+          </button>
+        </div>
+
+        <p className="mb-5 text-xs leading-relaxed text-white/55">
+          Semua 18 pemain diundi ulang secara acak untuk Play-off dan 16 Besar.{' '}
+          <span className="font-semibold text-white/80">Semua skor dan hasil yang sudah tersimpan akan dihapus.</span>
+        </p>
+
+        {error && <p className="mb-4 rounded-lg border border-red-400/20 bg-red-400/10 px-3 py-2 text-[11px] text-red-200">{error}</p>}
+
+        <div className="flex gap-2">
+          <button
+            type="button"
+            onClick={onClose}
+            disabled={pending}
+            className="flex-1 rounded-lg border border-white/10 py-2 text-xs font-bold text-white/60 transition hover:text-white disabled:opacity-60"
+          >
+            Batal
+          </button>
+          <button
+            type="button"
+            onClick={redraw}
+            disabled={pending}
+            className="flex-[2] rounded-lg bg-[#b6e640] py-2 text-xs font-black uppercase tracking-wider text-[#0b1118] transition disabled:opacity-60"
+          >
+            {pending ? 'Mengundi…' : 'Undi ulang'}
+          </button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
 export function PreseasonBracket({ admin }: { admin: boolean }) {
   const { data, error, isLoading, mutate } = useSWR<PreseasonData>('/api/preseason', fetcher)
   const [editingId, setEditingId] = useState<number | null>(null)
+  const [drawOpen, setDrawOpen] = useState(false)
   const connectors = useMemo(() => (data ? buildConnectors(data.rounds) : []), [data])
 
   if (isLoading) {
@@ -369,10 +461,22 @@ export function PreseasonBracket({ admin }: { admin: boolean }) {
           </h3>
           <p className="mt-1 text-xs text-white/45">Sistem gugur 18 pemain — pemenang setiap laga otomatis maju ke babak berikutnya.</p>
         </div>
-        <span className="inline-flex items-center gap-2 self-start rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-white/55 sm:self-auto">
-          <CircleDot size={12} className="text-[#b6e640]" />
-          {completed} / {allMatches.length} laga selesai
-        </span>
+        <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+          <span className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-white/55">
+            <CircleDot size={12} className="text-[#b6e640]" />
+            {completed} / {allMatches.length} laga selesai
+          </span>
+          {admin && (
+            <button
+              type="button"
+              onClick={() => setDrawOpen(true)}
+              className="inline-flex items-center gap-2 rounded-full border border-[#b6e640]/40 bg-[#b6e640]/10 px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-[#b6e640] transition hover:bg-[#b6e640]/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#b6e640]/60"
+            >
+              <Shuffle size={12} />
+              Undi ulang pemain
+            </button>
+          )}
+        </div>
       </div>
 
       {data.champion && (
@@ -453,6 +557,8 @@ export function PreseasonBracket({ admin }: { admin: boolean }) {
           onSaved={() => mutate()}
         />
       )}
+
+      {drawOpen && <DrawDialog onClose={() => setDrawOpen(false)} onDone={() => mutate()} />}
     </div>
   )
 }
