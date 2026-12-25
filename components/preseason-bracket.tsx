@@ -84,10 +84,10 @@ function PlayerRow({ player, score, state }: { player: PlayerLite | null; score:
   return (
     <div className={`flex min-w-0 flex-1 items-center gap-1.5 rounded-md px-1.5 ${tone}`}>
       <TeamBadge player={player} />
-      <span className={`min-w-0 flex-1 truncate text-[11px] leading-none ${player ? 'font-semibold' : 'italic'}`}>
+      <span className={`min-w-0 flex-1 truncate text-xs leading-none ${player ? 'font-semibold' : 'italic'}`}>
         {player ? player.name : 'TBD'}
       </span>
-      <span className={`w-4 shrink-0 text-center text-[11px] font-black tabular-nums ${score == null ? 'text-white/25' : ''}`}>
+      <span className={`w-4 shrink-0 text-center text-xs font-black tabular-nums ${score == null ? 'text-white/25' : ''}`}>
         {score ?? '–'}
       </span>
     </div>
@@ -398,21 +398,24 @@ export function PreseasonBracket({ admin }: { admin: boolean }) {
       <div className="rounded-xl border border-white/8 bg-[#0d151d] p-4 md:p-6">
         <div className="overflow-x-auto pb-1">
           <div
-            className="mx-auto [--col-gap:24px] [--col-w:156px] xl:[--col-gap:32px] xl:[--col-w:200px]"
+            className="mx-auto [--col-gap:24px] [--col-w:148px] xl:[--col-gap:32px] xl:[--col-w:200px]"
             style={{ width: `calc(${COLUMN_COUNT} * var(--col-w) + ${COLUMN_COUNT - 1} * var(--col-gap))` }}
           >
             <div
               className="grid pb-4"
               style={{ gridTemplateColumns: `repeat(${COLUMN_COUNT}, var(--col-w))`, columnGap: 'var(--col-gap)' }}
             >
-              {data.rounds.map((round) => (
-                <div key={round.key} className="min-w-0">
-                  <p className="truncate text-[10px] font-bold uppercase tracking-[.16em] text-white/40">{round.name}</p>
-                  <p className="mt-0.5 text-[10px] text-white/25">
-                    {round.matches.filter((match) => match.winnerId != null).length}/{round.matches.length} selesai
-                  </p>
-                </div>
-              ))}
+              {data.rounds.map((round) => {
+                const done = round.matches.filter((match) => match.winnerId != null).length
+                return (
+                  <div key={round.key} className="min-w-0">
+                    <p className="truncate text-[10px] font-bold uppercase tracking-[.16em] text-white/40">{round.name}</p>
+                    <p className="mt-0.5 text-[10px] text-white/25">
+                      {done > 0 ? `${done}/${round.matches.length} selesai` : `${round.matches.length} laga`}
+                    </p>
+                  </div>
+                )
+              })}
             </div>
 
             <div className="relative" style={{ height: BRACKET_H }}>
@@ -438,7 +441,7 @@ export function PreseasonBracket({ admin }: { admin: boolean }) {
             </div>
           </div>
         </div>
-        <p className="mt-3 text-[10px] text-white/30 min-[980px]:hidden">Geser ke samping untuk melihat seluruh bracket.</p>
+        <p className="mt-3 text-[10px] text-white/30 min-[965px]:hidden">Geser ke samping untuk melihat seluruh bracket.</p>
       </div>
 
       {editing && (
