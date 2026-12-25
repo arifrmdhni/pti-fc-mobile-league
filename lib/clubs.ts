@@ -1,0 +1,21 @@
+// Club crests shown instead of initials. Keys must match league_players.name exactly.
+export const CLUB_LOGOS: Record<string, string> = {
+  QenRazer: '/teams/inter.png',
+  Baponza: '/teams/blackburn.png',
+  Ghozi: '/teams/arsenal.png',
+  Shikma: '/teams/chelsea.png',
+  Cavalera: '/teams/celtic.png',
+  Wallbett: '/teams/psg.png',
+  Sliveddereht: '/teams/juventus.png',
+  starscream: '/teams/ajax.png',
+  YoungBoyz: '/teams/vasco.png',
+  Tuturuull: '/teams/lincoln.png',
+  ADK_08: '/teams/dc-united.png',
+  BloodyHell: '/teams/santos.png',
+  Danang: '/teams/psv.png',
+  'fins.jakarta': '/teams/man-united.png',
+  PSGM: '/teams/persija.png',
+  Denay32: '/teams/liverpool.png',
+  berakk: '/teams/indonesia.png',
+  riskaymaul: '/teams/benevento.png',
+}
