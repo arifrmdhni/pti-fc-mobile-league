@@ -151,16 +151,18 @@ function MatchCard({
   )
 }
 
-function ScoreDialog({
+  function ScoreDialog({
   match,
   roundName,
   onClose,
   onSaved,
-}: {
+  onUnauthorized,
+  }: {
   match: BracketMatch
   roundName: string
   onClose: () => void
   onSaved: () => Promise<unknown>
+  onUnauthorized: () => void
 }) {
   const hasScore = match.homeScore != null && match.awayScore != null
   const [home, setHome] = useState(match.homeScore != null ? String(match.homeScore) : '')
@@ -190,6 +192,10 @@ function ScoreDialog({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ id: match.id, ...payload }),
       })
+      if (response.status === 401) {
+        onUnauthorized()
+        return
+      }
       if (!response.ok) {
         const data = (await response.json().catch(() => null)) as { error?: string } | null
         setError(data?.error ?? 'Gagal menyimpan skor.')
@@ -329,7 +335,15 @@ function ScoreDialog({
   )
 }
 
-function DrawDialog({ onClose, onDone }: { onClose: () => void; onDone: () => Promise<unknown> }) {
+function DrawDialog({
+  onClose,
+  onDone,
+  onUnauthorized,
+}: {
+  onClose: () => void
+  onDone: () => Promise<unknown>
+  onUnauthorized: () => void
+}) {
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -346,6 +360,10 @@ function DrawDialog({ onClose, onDone }: { onClose: () => void; onDone: () => Pr
     setError(null)
     try {
       const response = await fetch('/api/preseason/draw', { method: 'POST' })
+      if (response.status === 401) {
+        onUnauthorized()
+        return
+      }
       if (!response.ok) {
         const data = (await response.json().catch(() => null)) as { error?: string } | null
         setError(data?.error ?? 'Gagal mengundi ulang bracket.')
@@ -420,11 +438,23 @@ function DrawDialog({ onClose, onDone }: { onClose: () => void; onDone: () => Pr
   )
 }
 
-export function PreseasonBracket({ admin }: { admin: boolean }) {
+export function PreseasonBracket({
+  admin,
+  onUnauthorized,
+}: {
+  admin: boolean
+  onUnauthorized?: () => void
+}) {
   const { data, error, isLoading, mutate } = useSWR<PreseasonData>('/api/preseason', fetcher)
   const [editingId, setEditingId] = useState<number | null>(null)
   const [drawOpen, setDrawOpen] = useState(false)
   const connectors = useMemo(() => (data ? buildConnectors(data.rounds) : []), [data])
+
+  const handleUnauthorized = () => {
+    setEditingId(null)
+    setDrawOpen(false)
+    onUnauthorized?.()
+  }
 
   if (isLoading) {
     return <div className="rounded-xl border border-white/8 bg-[#0d151d] p-8 text-sm text-white/55">Loading bracket...</div>
@@ -553,12 +583,19 @@ export function PreseasonBracket({ admin }: { admin: boolean }) {
           key={editing.match.id}
           match={editing.match}
           roundName={editing.roundName}
-          onClose={() => setEditingId(null)}
-          onSaved={() => mutate()}
-        />
+  onClose={() => setEditingId(null)}
+  onSaved={() => mutate()}
+  onUnauthorized={handleUnauthorized}
+  />
       )}
 
-      {drawOpen && <DrawDialog onClose={() => setDrawOpen(false)} onDone={() => mutate()} />}
+      {drawOpen && (
+        <DrawDialog
+          onClose={() => setDrawOpen(false)}
+          onDone={() => mutate()}
+          onUnauthorized={handleUnauthorized}
+        />
+      )}
     </div>
   )
 }

@@ -4,6 +4,18 @@ import { cookies } from 'next/headers'
 export const ADMIN_COOKIE = 'pti_admin'
 export const SESSION_TTL_SECONDS = 12 * 60 * 60
 
+// The v0 preview embeds the app in a cross-site iframe, where browsers only
+// store and send cookies marked SameSite=None; Secure.
+export function adminCookieOptions(maxAge: number) {
+  return {
+    httpOnly: true,
+    sameSite: 'none' as const,
+    secure: true,
+    path: '/',
+    maxAge,
+  }
+}
+
 const LOGIN_WINDOW_MS = 15 * 60 * 1000
 const LOGIN_MAX_ATTEMPTS = 10
 

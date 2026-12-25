@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { ADMIN_COOKIE, SESSION_TTL_SECONDS, checkLoginRateLimit, createSessionToken, verifyPassword } from '@/lib/auth'
+import { ADMIN_COOKIE, SESSION_TTL_SECONDS, adminCookieOptions, checkLoginRateLimit, createSessionToken, verifyPassword } from '@/lib/auth'
 
 export async function POST(request: Request) {
   const ip = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'local'
@@ -39,11 +39,7 @@ export async function POST(request: Request) {
   response.cookies.set({
     name: ADMIN_COOKIE,
     value: createSessionToken(expectedUsername),
-    httpOnly: true,
-    sameSite: 'lax',
-    secure: process.env.NODE_ENV === 'production',
-    path: '/',
-    maxAge: SESSION_TTL_SECONDS,
+    ...adminCookieOptions(SESSION_TTL_SECONDS),
   })
   return response
 }
