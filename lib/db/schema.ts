@@ -1,4 +1,4 @@
-import { integer, pgTable, serial, text, timestamp } from 'drizzle-orm/pg-core'
+import { index, integer, pgTable, serial, text, timestamp } from 'drizzle-orm/pg-core'
 
 export const leaguePlayers = pgTable('league_players', {
   id: integer('id').primaryKey(),
@@ -38,3 +38,25 @@ export const preseasonMatches = pgTable('preseason_matches', {
   awayScore: integer('away_score'),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 })
+
+// First-party website analytics. Raw IPs are never stored: visitors are identified
+// by a secret-keyed daily hash so unique counts work without personal data.
+export const analyticsEvents = pgTable(
+  'analytics_events',
+  {
+    id: serial('id').primaryKey(),
+    type: text('type').notNull(),
+    path: text('path').notNull(),
+    referrer: text('referrer'),
+    device: text('device').notNull(),
+    browser: text('browser').notNull(),
+    country: text('country'),
+    visitorHash: text('visitor_hash').notNull(),
+    sessionId: text('session_id').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index('analytics_events_created_at_idx').on(table.createdAt),
+    index('analytics_events_type_created_at_idx').on(table.type, table.createdAt),
+  ],
+)
