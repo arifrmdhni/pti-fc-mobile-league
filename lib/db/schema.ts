@@ -22,3 +22,19 @@ export const leagueMatches = pgTable('league_matches', {
   extraResult: text('extra_result'),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull(),
 })
+
+// Single-elimination pre-season bracket. A slot either holds a seeded player
+// (homePlayerId / awayPlayerId) or the winner of an earlier match
+// (homeSourceId / awaySourceId, pointing at preseason_matches.id).
+export const preseasonMatches = pgTable('preseason_matches', {
+  id: serial('id').primaryKey(),
+  round: integer('round').notNull(),
+  matchNo: integer('match_no').notNull(),
+  homePlayerId: integer('home_player_id'),
+  awayPlayerId: integer('away_player_id'),
+  homeSourceId: integer('home_source_id'),
+  awaySourceId: integer('away_source_id'),
+  homeScore: integer('home_score'),
+  awayScore: integer('away_score'),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+})

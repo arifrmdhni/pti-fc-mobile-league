@@ -5,30 +5,9 @@ import { asc, eq } from 'drizzle-orm'
 import { getAdminSession } from '@/lib/auth'
 import { isMatchdayUnlocked, matchdayUnlockAt } from '@/lib/schedule'
 import { aggregateStandings, effectiveLeg, normalizeWalkover } from '@/lib/standings'
+import { CLUB_LOGOS } from '@/lib/clubs'
 
-// Club crests shown instead of initials. Keys must match league_players.name exactly.
 export const dynamic = 'force-dynamic'
-
-const CLUB_LOGOS: Record<string, string> = {
-  QenRazer: '/teams/inter.png',
-  Baponza: '/teams/blackburn.png',
-  Ghozi: '/teams/arsenal.png',
-  Shikma: '/teams/chelsea.png',
-  Cavalera: '/teams/celtic.png',
-  Wallbett: '/teams/psg.png',
-  Sliveddereht: '/teams/juventus.png',
-  starscream: '/teams/ajax.png',
-  YoungBoyz: '/teams/vasco.png',
-  Tuturuull: '/teams/lincoln.png',
-  ADK_08: '/teams/dc-united.png',
-  BloodyHell: '/teams/santos.png',
-  Danang: '/teams/psv.png',
-  'fins.jakarta': '/teams/man-united.png',
-  PSGM: '/teams/persija.png',
-  Denay32: '/teams/liverpool.png',
-  berakk: '/teams/indonesia.png',
-  riskaymaul: '/teams/benevento.png',
-}
 
 export async function GET() {
   const [rows, matches] = await Promise.all([
