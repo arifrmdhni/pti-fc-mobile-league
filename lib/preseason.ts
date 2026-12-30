@@ -1,14 +1,27 @@
 // Round 1 (play-off) feeds two seats of the 16-player bracket, so round numbers
 // stay fixed: 1 play-off, 2 round of 16, 3 quarter-final, 4 semi-final, 5 final.
 export const PRESEASON_ROUNDS = [
-  { round: 1, key: 'playoff', name: 'Play-off' },
-  { round: 2, key: 'r16', name: '16 Besar' },
-  { round: 3, key: 'qf', name: '8 Besar' },
-  { round: 4, key: 'sf', name: 'Semifinal' },
-  { round: 5, key: 'final', name: 'Final' },
+  { round: 1, key: 'playoff', name: 'Play-off', date: '2026-12-31' },
+  { round: 2, key: 'r16', name: '16 Besar', date: '2027-01-02' },
+  { round: 3, key: 'qf', name: '8 Besar', date: '2027-01-04' },
+  { round: 4, key: 'sf', name: 'Semifinal', date: '2027-01-07' },
+  { round: 5, key: 'final', name: 'Final', date: '2027-01-09' },
 ] as const
 
 export const PRESEASON_FINAL_ROUND = 5
+
+const roundDateFormatter = new Intl.DateTimeFormat('id-ID', {
+  timeZone: 'Asia/Jakarta',
+  weekday: 'long',
+  day: 'numeric',
+  month: 'long',
+  year: 'numeric',
+})
+
+/** Formats a round's ISO date (YYYY-MM-DD) as e.g. "Kamis, 31 Desember 2026". */
+export function formatPreseasonRoundDate(date: string): string {
+  return roundDateFormatter.format(new Date(`${date}T12:00:00+07:00`))
+}
 
 export type PreseasonMatchRow = {
   id: number
