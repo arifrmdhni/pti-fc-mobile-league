@@ -4,7 +4,7 @@ import { db } from '@/lib/db'
 import { leaguePlayers, preseasonMatches } from '@/lib/db/schema'
 import { getAdminSession } from '@/lib/auth'
 import { CLUB_LOGOS } from '@/lib/clubs'
-import { PRESEASON_FINAL_ROUND, PRESEASON_ROUNDS, resolvePreseasonBracket } from '@/lib/preseason'
+import { PRESEASON_FINAL_ROUND, PRESEASON_ROUNDS, formatPreseasonRoundDate, resolvePreseasonBracket } from '@/lib/preseason'
 
 export const dynamic = 'force-dynamic'
 
@@ -52,6 +52,8 @@ export async function GET() {
     round: meta.round,
     key: meta.key,
     name: meta.name,
+    date: meta.date,
+    dateLabel: formatPreseasonRoundDate(meta.date),
     matches: resolved
       .filter((match) => match.round === meta.round)
       .map((match) => ({

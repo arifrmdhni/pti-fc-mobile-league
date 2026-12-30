@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 import useSWR from 'swr'
-import { CircleDot, Pencil, Shuffle, Swords, Trophy, X } from 'lucide-react'
+import { CalendarDays, CircleDot, Pencil, Shuffle, Swords, Trophy, X } from 'lucide-react'
 
 type PlayerLite = { id: number; name: string; dept: string; avatar: string; logo: string | null }
 type BracketMatch = {
@@ -14,7 +14,7 @@ type BracketMatch = {
   awayScore: number | null
   winnerId: number | null
 }
-type BracketRound = { round: number; key: string; name: string; matches: BracketMatch[] }
+type BracketRound = { round: number; key: string; name: string; date: string; dateLabel: string; matches: BracketMatch[] }
 type PreseasonData = { rounds: BracketRound[]; champion: PlayerLite | null }
 
 const fetcher = (url: string) => fetch(url).then((response) => response.json())
@@ -529,6 +529,18 @@ export function PreseasonBracket({
         </p>
       )}
 
+      <ol className="mb-5 grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
+        {data.rounds.map((round) => (
+          <li key={round.key} className="rounded-lg border border-white/8 bg-[#0d151d] px-3 py-2.5">
+            <p className="truncate text-[10px] font-bold uppercase tracking-[.16em] text-[#b6e640]">{round.name}</p>
+            <p className="mt-1 flex items-start gap-1.5 text-xs font-semibold leading-snug text-white/85">
+              <CalendarDays size={12} className="mt-0.5 shrink-0 text-white/35" />
+              <span>{round.dateLabel}</span>
+            </p>
+          </li>
+        ))}
+      </ol>
+
       <div className="rounded-xl border border-white/8 bg-[#0d151d] p-4 md:p-6">
         <div className="overflow-x-auto pb-1">
           <div
@@ -544,6 +556,7 @@ export function PreseasonBracket({
                 return (
                   <div key={round.key} className="min-w-0">
                     <p className="truncate text-[10px] font-bold uppercase tracking-[.16em] text-white/40">{round.name}</p>
+                    <p className="mt-0.5 text-[10px] leading-snug text-white/50">{round.dateLabel}</p>
                     <p className="mt-0.5 text-[10px] text-white/25">
                       {done > 0 ? `${done}/${round.matches.length} selesai` : `${round.matches.length} laga`}
                     </p>
