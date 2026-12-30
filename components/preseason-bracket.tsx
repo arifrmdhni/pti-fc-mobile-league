@@ -2,7 +2,8 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 import useSWR from 'swr'
-import { CalendarDays, CircleDot, Pencil, Shuffle, Swords, Trophy, X } from 'lucide-react'
+import { CalendarDays, CircleDot, Pencil, ScrollText, Shuffle, Swords, Trophy, X } from 'lucide-react'
+import { PreseasonRulesDialog } from '@/components/preseason-rules-dialog'
 
 type PlayerLite = { id: number; name: string; dept: string; avatar: string; logo: string | null }
 type BracketMatch = {
@@ -448,6 +449,7 @@ export function PreseasonBracket({
   const { data, error, isLoading, mutate } = useSWR<PreseasonData>('/api/preseason', fetcher)
   const [editingId, setEditingId] = useState<number | null>(null)
   const [drawOpen, setDrawOpen] = useState(false)
+  const [rulesOpen, setRulesOpen] = useState(false)
   const connectors = useMemo(() => (data ? buildConnectors(data.rounds) : []), [data])
 
   const handleUnauthorized = () => {
@@ -492,6 +494,14 @@ export function PreseasonBracket({
           <p className="mt-1 text-xs text-white/45">Sistem gugur 18 pemain — pemenang setiap laga otomatis maju ke babak berikutnya.</p>
         </div>
         <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+          <button
+            type="button"
+            onClick={() => setRulesOpen(true)}
+            className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-white/70 transition hover:border-[#b6e640]/50 hover:text-[#b6e640] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#b6e640]/60"
+          >
+            <ScrollText size={12} />
+            Rule Pertandingan
+          </button>
           <span className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-white/55">
             <CircleDot size={12} className="text-[#b6e640]" />
             {completed} / {allMatches.length} laga selesai
@@ -609,6 +619,8 @@ export function PreseasonBracket({
           onUnauthorized={handleUnauthorized}
         />
       )}
+
+      <PreseasonRulesDialog open={rulesOpen} onClose={() => setRulesOpen(false)} />
     </div>
   )
 }
