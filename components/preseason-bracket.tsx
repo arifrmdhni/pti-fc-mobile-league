@@ -439,6 +439,8 @@ function DrawDialog({
   )
 }
 
+const RULES_SEEN_KEY = 'pti-preseason-rules-seen'
+
 export function PreseasonBracket({
   admin,
   onUnauthorized,
@@ -451,6 +453,17 @@ export function PreseasonBracket({
   const [drawOpen, setDrawOpen] = useState(false)
   const [rulesOpen, setRulesOpen] = useState(false)
   const connectors = useMemo(() => (data ? buildConnectors(data.rounds) : []), [data])
+
+  useEffect(() => {
+    if (isLoading || !data) return
+    try {
+      if (window.localStorage.getItem(RULES_SEEN_KEY)) return
+      window.localStorage.setItem(RULES_SEEN_KEY, '1')
+    } catch {
+      // Storage unavailable: fall back to showing the rules on each visit.
+    }
+    setRulesOpen(true)
+  }, [isLoading, data])
 
   const handleUnauthorized = () => {
     setEditingId(null)
