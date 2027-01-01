@@ -136,7 +136,6 @@ function MatchCard({
 }) {
   const column = roundNumber - 1
   const decided = match.winnerId != null
-  const isFinal = roundNumber === 5
   const style = {
     left: colStart(column),
     top: matchCenter(roundNumber, match.matchNo) - CARD_H / 2,
@@ -146,7 +145,7 @@ function MatchCard({
   const card = (
     <div
       className={`flex h-full w-full flex-col gap-0.5 rounded-lg border bg-[#0d151d] p-1 ${
-        isFinal ? 'border-[#b6e640]/30' : decided ? 'border-white/12' : 'border-white/8'
+        decided ? 'border-white/12' : 'border-white/8'
       } ${editable ? 'transition group-hover:border-[#b6e640]/50 group-focus-visible:border-[#b6e640]/60' : ''}`}
     >
       <PlayerRow player={match.home} score={match.homeScore} state={rowState(match, match.home)} wo={match.wo === 'home'} />
@@ -186,12 +185,12 @@ function ChampionCard({ champion }: { champion: PlayerLite | null }) {
     <div className="absolute" style={style}>
       <div
         className={`flex h-full w-full items-center gap-2 rounded-lg border p-2 ${
-          champion ? 'border-[#b6e640]/50 bg-[#b6e640]/10' : 'border-dashed border-white/12 bg-[#0d151d]'
+          champion ? 'border-[#b6e640]/60 bg-[#b6e640]/10' : 'border-dashed border-[#b6e640]/40 bg-[#0d151d]'
         }`}
       >
         <span
           className={`grid size-8 shrink-0 place-items-center rounded-full ${
-            champion ? 'bg-[#b6e640] text-[#0b1118]' : 'bg-white/5 text-white/25'
+            champion ? 'bg-[#b6e640] text-[#0b1118]' : 'bg-[#b6e640]/15 text-[#b6e640]/70'
           }`}
         >
           <Trophy size={15} strokeWidth={2.5} />
