@@ -5,8 +5,8 @@ import useSWR from 'swr'
 import { CalendarDays, CircleDot, Pencil, ScrollText, Shuffle, Swords, Trophy, X } from 'lucide-react'
 import { PreseasonRulesDialog } from '@/components/preseason-rules-dialog'
 
-type PlayerLite = { id: number; name: string; dept: string; avatar: string; logo: string | null }
-type BracketMatch = {
+export type PlayerLite = { id: number; name: string; dept: string; avatar: string; logo: string | null }
+export type BracketMatch = {
   id: number
   matchNo: number
   home: PlayerLite | null
@@ -16,8 +16,8 @@ type BracketMatch = {
   wo: 'home' | 'away' | null
   winnerId: number | null
 }
-type BracketRound = { round: number; key: string; name: string; date: string; dateLabel: string; matches: BracketMatch[] }
-type PreseasonData = { rounds: BracketRound[]; champion: PlayerLite | null }
+export type BracketRound = { round: number; key: string; name: string; date: string; dateLabel: string; matches: BracketMatch[] }
+export type PreseasonData = { rounds: BracketRound[]; champion: PlayerLite | null }
 
 const fetcher = (url: string) => fetch(url).then((response) => response.json())
 
