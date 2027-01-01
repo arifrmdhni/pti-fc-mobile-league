@@ -4,7 +4,13 @@ import { db } from '@/lib/db'
 import { leaguePlayers, preseasonMatches } from '@/lib/db/schema'
 import { getAdminSession } from '@/lib/auth'
 import { CLUB_LOGOS } from '@/lib/clubs'
-import { PRESEASON_FINAL_ROUND, PRESEASON_ROUNDS, formatPreseasonRoundDate, resolvePreseasonBracket } from '@/lib/preseason'
+import {
+  PRESEASON_FINAL_ROUND,
+  PRESEASON_ROUNDS,
+  formatPreseasonRoundDate,
+  normalizePreseasonWalkover,
+  resolvePreseasonBracket,
+} from '@/lib/preseason'
 
 export const dynamic = 'force-dynamic'
 
@@ -22,6 +28,7 @@ function loadBracketRows() {
       awaySourceId: preseasonMatches.awaySourceId,
       homeScore: preseasonMatches.homeScore,
       awayScore: preseasonMatches.awayScore,
+      wo: preseasonMatches.wo,
     })
     .from(preseasonMatches)
     .orderBy(asc(preseasonMatches.round), asc(preseasonMatches.matchNo))
@@ -63,6 +70,7 @@ export async function GET() {
         away: match.awayId != null ? lite.get(match.awayId) ?? null : null,
         homeScore: match.homeScore,
         awayScore: match.awayScore,
+        wo: match.wo,
         winnerId: match.winnerId,
       })),
   }))
@@ -87,16 +95,28 @@ export async function PATCH(request: Request) {
   const id = Number(body?.id)
   if (!Number.isInteger(id) || id < 1) return NextResponse.json({ error: 'Invalid match id' }, { status: 400 })
 
-  const homeScore = parseScore(body?.homeScore ?? null)
-  const awayScore = parseScore(body?.awayScore ?? null)
-  if (homeScore === 'invalid' || awayScore === 'invalid') {
-    return NextResponse.json({ error: 'Skor harus bilangan bulat 0–99.' }, { status: 400 })
+  const rawWo = body?.wo ?? null
+  const wo = rawWo === null ? null : normalizePreseasonWalkover(rawWo)
+  if (rawWo !== null && !wo) {
+    return NextResponse.json({ error: 'Nilai WO tidak valid.' }, { status: 400 })
   }
-  if ((homeScore === null) !== (awayScore === null)) {
-    return NextResponse.json({ error: 'Isi kedua skor atau kosongkan keduanya.' }, { status: 400 })
-  }
-  if (homeScore !== null && homeScore === awayScore) {
-    return NextResponse.json({ error: 'Skor tidak boleh seri — sistem gugur butuh pemenang.' }, { status: 400 })
+
+  let homeScore: number | null = null
+  let awayScore: number | null = null
+  if (!wo) {
+    const parsedHome = parseScore(body?.homeScore ?? null)
+    const parsedAway = parseScore(body?.awayScore ?? null)
+    if (parsedHome === 'invalid' || parsedAway === 'invalid') {
+      return NextResponse.json({ error: 'Skor harus bilangan bulat 0–99.' }, { status: 400 })
+    }
+    if ((parsedHome === null) !== (parsedAway === null)) {
+      return NextResponse.json({ error: 'Isi kedua skor atau kosongkan keduanya.' }, { status: 400 })
+    }
+    if (parsedHome !== null && parsedHome === parsedAway) {
+      return NextResponse.json({ error: 'Skor tidak boleh seri — sistem gugur butuh pemenang.' }, { status: 400 })
+    }
+    homeScore = parsedHome
+    awayScore = parsedAway
   }
 
   const rows = await loadBracketRows()
@@ -113,23 +133,25 @@ export async function PATCH(request: Request) {
   const editedTarget = edited.find((row) => row.id === id)!
   editedTarget.homeScore = homeScore
   editedTarget.awayScore = awayScore
+  editedTarget.wo = wo
 
-  // When this result changes who advances, scores already entered in later
-  // rounds no longer belong to those participants, so clear them and repeat
-  // until the bracket is consistent again.
+  // When this result changes who advances, scores and walkovers already entered
+  // in later rounds no longer belong to those participants, so clear them and
+  // repeat until the bracket is consistent again.
   for (let pass = 0; pass <= PRESEASON_FINAL_ROUND; pass++) {
     const now = resolvePreseasonBracket(edited)
     let cleared = false
     for (const match of now) {
       if (match.round <= target.round) continue
-      if (match.homeScore === null && match.awayScore === null) continue
+      const row = edited.find((candidate) => candidate.id === match.id)!
+      if (row.homeScore === null && row.awayScore === null && row.wo === null) continue
       const prior = before.find((candidate) => candidate.id === match.id)
       const participantsChanged =
         !prior || prior.homeId !== match.homeId || prior.awayId !== match.awayId || match.homeId == null || match.awayId == null
       if (participantsChanged) {
-        const row = edited.find((candidate) => candidate.id === match.id)!
         row.homeScore = null
         row.awayScore = null
+        row.wo = null
         cleared = true
       }
     }
@@ -138,7 +160,7 @@ export async function PATCH(request: Request) {
 
   const changed = edited.filter((row) => {
     const original = rows.find((candidate) => candidate.id === row.id)!
-    return original.homeScore !== row.homeScore || original.awayScore !== row.awayScore
+    return original.homeScore !== row.homeScore || original.awayScore !== row.awayScore || original.wo !== row.wo
   })
 
   if (changed.length > 0) {
@@ -146,7 +168,7 @@ export async function PATCH(request: Request) {
       for (const row of changed) {
         await tx
           .update(preseasonMatches)
-          .set({ homeScore: row.homeScore, awayScore: row.awayScore })
+          .set({ homeScore: row.homeScore, awayScore: row.awayScore, wo: row.wo })
           .where(eq(preseasonMatches.id, row.id))
       }
     })

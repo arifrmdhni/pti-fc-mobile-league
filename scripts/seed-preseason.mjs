@@ -24,10 +24,12 @@ await client.query(`
     away_source_id integer,
     home_score integer,
     away_score integer,
+    wo text,
     created_at timestamptz not null default now(),
     unique (round, match_no)
   )
 `)
+await client.query('alter table preseason_matches add column if not exists wo text')
 
 const { rows: existing } = await client.query('select count(*)::int as count from preseason_matches')
 if (existing[0].count > 0 && !reset) {

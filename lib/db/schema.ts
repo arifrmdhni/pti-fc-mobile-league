@@ -36,5 +36,7 @@ export const preseasonMatches = pgTable('preseason_matches', {
   awaySourceId: integer('away_source_id'),
   homeScore: integer('home_score'),
   awayScore: integer('away_score'),
+  // 'home' or 'away' when that side forfeited (walkover); the opponent advances.
+  wo: text('wo'),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 })
