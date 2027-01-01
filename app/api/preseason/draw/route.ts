@@ -66,7 +66,7 @@ export async function POST() {
   ]
 
   await db.transaction(async (tx) => {
-    await tx.update(preseasonMatches).set({ homeScore: null, awayScore: null })
+    await tx.update(preseasonMatches).set({ homeScore: null, awayScore: null, wo: null })
 
     for (let i = 0; i < playIn.length; i++) {
       await tx

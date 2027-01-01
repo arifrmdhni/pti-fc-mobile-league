@@ -23,6 +23,12 @@ export function formatPreseasonRoundDate(date: string): string {
   return roundDateFormatter.format(new Date(`${date}T12:00:00+07:00`))
 }
 
+export type PreseasonWalkover = 'home' | 'away'
+
+export function normalizePreseasonWalkover(value: unknown): PreseasonWalkover | null {
+  return value === 'home' || value === 'away' ? value : null
+}
+
 export type PreseasonMatchRow = {
   id: number
   round: number
@@ -33,15 +39,17 @@ export type PreseasonMatchRow = {
   awaySourceId: number | null
   homeScore: number | null
   awayScore: number | null
+  wo: string | null
 }
 
-export type ResolvedPreseasonMatch = PreseasonMatchRow & {
+export type ResolvedPreseasonMatch = Omit<PreseasonMatchRow, 'wo'> & {
+  wo: PreseasonWalkover | null
   homeId: number | null
   awayId: number | null
   winnerId: number | null
 }
 
-/** Fills every slot from stored seeds and upstream winners, and decides winners from the scores. */
+/** Fills every slot from stored seeds and upstream winners, and decides winners from walkovers or scores. */
 export function resolvePreseasonBracket(rows: PreseasonMatchRow[]): ResolvedPreseasonMatch[] {
   const ordered = [...rows].sort((a, b) => a.round - b.round || a.matchNo - b.matchNo)
   const winners = new Map<number, number | null>()
@@ -49,15 +57,32 @@ export function resolvePreseasonBracket(rows: PreseasonMatchRow[]): ResolvedPres
   return ordered.map((row) => {
     const homeId = row.homePlayerId ?? (row.homeSourceId != null ? winners.get(row.homeSourceId) ?? null : null)
     const awayId = row.awayPlayerId ?? (row.awaySourceId != null ? winners.get(row.awaySourceId) ?? null : null)
-    const decided =
+    const wo = homeId != null && awayId != null ? normalizePreseasonWalkover(row.wo) : null
+    let winnerId: number | null = null
+    let homeScore = row.homeScore
+    let awayScore = row.awayScore
+
+    if (homeId != null && awayId != null && wo === 'home') {
+      // Home forfeited: the away player advances 3-0, matching league walkover scoring.
+      winnerId = awayId
+      homeScore = 0
+      awayScore = 3
+    } else if (homeId != null && awayId != null && wo === 'away') {
+      winnerId = homeId
+      homeScore = 3
+      awayScore = 0
+    } else if (
+      wo === null &&
       homeId != null &&
       awayId != null &&
       row.homeScore != null &&
       row.awayScore != null &&
       row.homeScore !== row.awayScore
-    const winnerId = decided ? (row.homeScore! > row.awayScore! ? homeId : awayId) : null
+    ) {
+      winnerId = row.homeScore > row.awayScore ? homeId : awayId
+    }
 
     winners.set(row.id, winnerId)
-    return { ...row, homeId, awayId, winnerId }
+    return { ...row, wo, homeScore, awayScore, homeId, awayId, winnerId }
   })
 }

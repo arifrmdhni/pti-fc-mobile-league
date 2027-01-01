@@ -48,7 +48,7 @@ const name = (id) => players.find((player) => player.id === id).name
 await client.query('begin')
 try {
   // Reset every score first; results are simulated below from round 1 onwards.
-  await client.query('update preseason_matches set home_score = null, away_score = null')
+  await client.query('update preseason_matches set home_score = null, away_score = null, wo = null')
 
   if (!scoresOnly) {
     // Fresh random draw: shuffle all 18 players, the first four enter the

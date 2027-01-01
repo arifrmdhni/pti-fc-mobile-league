@@ -13,6 +13,7 @@ type BracketMatch = {
   away: PlayerLite | null
   homeScore: number | null
   awayScore: number | null
+  wo: 'home' | 'away' | null
   winnerId: number | null
 }
 type BracketRound = { round: number; key: string; name: string; date: string; dateLabel: string; matches: BracketMatch[] }
@@ -79,18 +80,32 @@ function TeamBadge({ player, size = 'size-5' }: { player: PlayerLite | null; siz
   )
 }
 
-function PlayerRow({ player, score, state }: { player: PlayerLite | null; score: number | null; state: 'win' | 'lose' | 'idle' }) {
+function PlayerRow({
+  player,
+  score,
+  state,
+  wo = false,
+}: {
+  player: PlayerLite | null
+  score: number | null
+  state: 'win' | 'lose' | 'idle'
+  wo?: boolean
+}) {
   const tone =
     state === 'win' ? 'bg-[#b6e640]/12 text-[#b6e640]' : state === 'lose' ? 'text-white/35' : player ? 'text-white/85' : 'text-white/30'
   return (
     <div className={`flex min-w-0 flex-1 items-center gap-1.5 rounded-md px-1.5 ${tone}`}>
       <TeamBadge player={player} />
-      <span className={`min-w-0 flex-1 truncate text-xs leading-none ${player ? 'font-semibold' : 'italic'}`}>
+      <span className={`min-w-0 flex-1 truncate text-xs leading-none ${player ? 'font-semibold' : 'italic'} ${wo ? 'line-through decoration-white/30' : ''}`}>
         {player ? player.name : 'TBD'}
       </span>
-      <span className={`w-4 shrink-0 text-center text-xs font-black tabular-nums ${score == null ? 'text-white/25' : ''}`}>
-        {score ?? '–'}
-      </span>
+      {wo ? (
+        <span className="w-6 shrink-0 text-center text-[9px] font-black uppercase tracking-wide text-red-300">WO</span>
+      ) : (
+        <span className={`w-6 shrink-0 text-center text-xs font-black tabular-nums ${score == null ? 'text-white/25' : ''}`}>
+          {score ?? '–'}
+        </span>
+      )}
     </div>
   )
 }
@@ -126,8 +141,8 @@ function MatchCard({
         isFinal ? 'border-[#b6e640]/30' : decided ? 'border-white/12' : 'border-white/8'
       } ${editable ? 'transition group-hover:border-[#b6e640]/50 group-focus-visible:border-[#b6e640]/60' : ''}`}
     >
-      <PlayerRow player={match.home} score={match.homeScore} state={rowState(match, match.home)} />
-      <PlayerRow player={match.away} score={match.awayScore} state={rowState(match, match.away)} />
+      <PlayerRow player={match.home} score={match.homeScore} state={rowState(match, match.home)} wo={match.wo === 'home'} />
+      <PlayerRow player={match.away} score={match.awayScore} state={rowState(match, match.away)} wo={match.wo === 'away'} />
     </div>
   )
 
@@ -165,9 +180,9 @@ function MatchCard({
   onSaved: () => Promise<unknown>
   onUnauthorized: () => void
 }) {
-  const hasScore = match.homeScore != null && match.awayScore != null
-  const [home, setHome] = useState(match.homeScore != null ? String(match.homeScore) : '')
-  const [away, setAway] = useState(match.awayScore != null ? String(match.awayScore) : '')
+  const hasResult = (match.homeScore != null && match.awayScore != null) || match.wo != null
+  const [home, setHome] = useState(match.wo == null && match.homeScore != null ? String(match.homeScore) : '')
+  const [away, setAway] = useState(match.wo == null && match.awayScore != null ? String(match.awayScore) : '')
   const [error, setError] = useState<string | null>(null)
   const [pending, setPending] = useState(false)
   const homeRef = useRef<HTMLInputElement>(null)
@@ -184,7 +199,7 @@ function MatchCard({
     }
   }, [onClose])
 
-  async function send(payload: { homeScore: number | null; awayScore: number | null }) {
+  async function send(payload: { homeScore: number | null; awayScore: number | null; wo: 'home' | 'away' | null }) {
     setPending(true)
     setError(null)
     try {
@@ -229,7 +244,7 @@ function MatchCard({
       setError('Skor tidak boleh seri — sistem gugur butuh pemenang.')
       return
     }
-    await send({ homeScore: h, awayScore: a })
+    await send({ homeScore: h, awayScore: a, wo: null })
   }
 
   return (
@@ -243,7 +258,7 @@ function MatchCard({
         role="dialog"
         aria-modal="true"
         aria-labelledby="preseason-score-title"
-        className="w-full max-w-sm rounded-2xl border border-white/10 bg-[#0d151d] p-6 shadow-2xl"
+        className="max-h-[90vh] w-full max-w-sm overflow-y-auto rounded-2xl border border-white/10 bg-[#0d151d] p-6 shadow-2xl"
       >
         <div className="mb-5 flex items-start justify-between gap-4">
           <div className="flex items-center gap-3">
@@ -300,6 +315,37 @@ function MatchCard({
             </label>
           </div>
 
+          <div className="rounded-lg border border-white/8 bg-white/[.03] p-3">
+            <p className="text-[10px] font-bold uppercase tracking-wider text-white/40">Walkover (WO)</p>
+            <p className="mt-1 text-[11px] leading-relaxed text-white/45">
+              Pilih pemain yang tidak hadir. Lawannya otomatis lolos ke babak berikutnya.
+            </p>
+            <div className="mt-2.5 grid grid-cols-2 gap-2">
+              {(['home', 'away'] as const).map((side) => {
+                const player = side === 'home' ? match.home! : match.away!
+                const selected = match.wo === side
+                return (
+                  <button
+                    key={side}
+                    type="button"
+                    onClick={() => send({ homeScore: null, awayScore: null, wo: side })}
+                    disabled={pending}
+                    aria-pressed={selected}
+                    aria-label={`Tandai ${player.name} WO (tidak hadir)`}
+                    className={`flex min-w-0 items-center justify-between gap-1.5 rounded-lg border px-2.5 py-2 text-[11px] font-bold transition disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-300/50 ${
+                      selected
+                        ? 'border-red-400/50 bg-red-400/15 text-red-200'
+                        : 'border-white/10 bg-white/5 text-white/65 hover:border-red-400/40 hover:text-red-200'
+                    }`}
+                  >
+                    <span className="min-w-0 truncate">{player.name}</span>
+                    <span className="shrink-0 text-[9px] font-black uppercase tracking-wider">WO</span>
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+
           {error && <p className="rounded-lg border border-red-400/20 bg-red-400/10 px-3 py-2 text-[11px] text-red-200">{error}</p>}
 
           <div className="flex gap-2">
@@ -320,14 +366,14 @@ function MatchCard({
             </button>
           </div>
 
-          {hasScore && (
+          {hasResult && (
             <button
               type="button"
-              onClick={() => send({ homeScore: null, awayScore: null })}
+              onClick={() => send({ homeScore: null, awayScore: null, wo: null })}
               disabled={pending}
               className="w-full text-center text-[11px] font-semibold text-white/40 underline-offset-2 transition hover:text-red-300 hover:underline disabled:opacity-60"
             >
-              Hapus skor laga ini
+              Hapus hasil laga ini
             </button>
           )}
         </form>
@@ -548,7 +594,7 @@ export function PreseasonBracket({
       {admin && (
         <p className="mb-3 flex items-center gap-2 text-[11px] text-white/45">
           <Pencil size={12} className="text-[#b6e640]" />
-          Mode admin: klik kartu pertandingan untuk mengisi atau mengubah skor.
+          Mode admin: klik kartu pertandingan untuk mengisi skor atau menandai WO.
         </p>
       )}
 
