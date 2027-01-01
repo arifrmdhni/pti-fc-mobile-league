@@ -41,7 +41,10 @@ const colStart = (column: number) => `calc(${column} * var(--col-w) + ${column} 
 const colRight = (column: number) => `calc(${column + 1} * var(--col-w) + ${column} * var(--col-gap))`
 const colMid = (column: number) => `calc(${column + 1} * var(--col-w) + ${column + 0.5} * var(--col-gap))`
 const HALF_GAP = 'calc(var(--col-gap) / 2)'
-const COLUMN_COUNT = 5
+const FINAL_ROUND = 5
+// Five rounds plus one result column for the champion.
+const COLUMN_COUNT = 6
+const CHAMPION_COLUMN = COLUMN_COUNT - 1
 
 function buildConnectors(rounds: BracketRound[]): Segment[] {
   const segments: Segment[] = []
@@ -66,6 +69,11 @@ function buildConnectors(rounds: BracketRound[]): Segment[] {
         { left: colMid(feederColumn), top: yMid - 0.5, width: HALF_GAP, height: 1 },
       )
     }
+  }
+
+  for (const match of rounds.find((round) => round.round === FINAL_ROUND)?.matches ?? []) {
+    const y = matchCenter(FINAL_ROUND, match.matchNo)
+    segments.push({ left: colRight(FINAL_ROUND - 1), top: y - 0.5, width: 'var(--col-gap)', height: 1 })
   }
 
   return segments
@@ -128,7 +136,6 @@ function MatchCard({
 }) {
   const column = roundNumber - 1
   const decided = match.winnerId != null
-  const isFinal = roundNumber === 5
   const style = {
     left: colStart(column),
     top: matchCenter(roundNumber, match.matchNo) - CARD_H / 2,
@@ -138,7 +145,7 @@ function MatchCard({
   const card = (
     <div
       className={`flex h-full w-full flex-col gap-0.5 rounded-lg border bg-[#0d151d] p-1 ${
-        isFinal ? 'border-[#b6e640]/30' : decided ? 'border-white/12' : 'border-white/8'
+        decided ? 'border-white/12' : 'border-white/8'
       } ${editable ? 'transition group-hover:border-[#b6e640]/50 group-focus-visible:border-[#b6e640]/60' : ''}`}
     >
       <PlayerRow player={match.home} score={match.homeScore} state={rowState(match, match.home)} wo={match.wo === 'home'} />
@@ -164,6 +171,40 @@ function MatchCard({
     >
       {card}
     </button>
+  )
+}
+
+function ChampionCard({ champion }: { champion: PlayerLite | null }) {
+  const style = {
+    left: colStart(CHAMPION_COLUMN),
+    top: matchCenter(FINAL_ROUND, 1) - CARD_H / 2,
+    width: 'var(--col-w)',
+    height: CARD_H,
+  }
+  return (
+    <div className="absolute" style={style}>
+      <div
+        className={`flex h-full w-full items-center gap-2 rounded-lg border p-2 ${
+          champion ? 'border-[#b6e640]/60 bg-[#b6e640]/10' : 'border-dashed border-[#b6e640]/40 bg-[#0d151d]'
+        }`}
+      >
+        <span
+          className={`grid size-8 shrink-0 place-items-center rounded-full ${
+            champion ? 'bg-[#b6e640] text-[#0b1118]' : 'bg-[#b6e640]/15 text-[#b6e640]/70'
+          }`}
+        >
+          <Trophy size={15} strokeWidth={2.5} />
+        </span>
+        <div className="min-w-0">
+          <p className={`text-[9px] font-bold uppercase tracking-wider ${champion ? 'text-[#b6e640]' : 'text-white/30'}`}>
+            Juara
+          </p>
+          <p className={`truncate text-xs ${champion ? 'font-bold text-white' : 'italic text-white/25'}`}>
+            {champion ? champion.name : 'TBD'}
+          </p>
+        </div>
+      </div>
+    </div>
   )
 }
 
@@ -538,6 +579,7 @@ export function PreseasonBracket({
   }
 
   const completed = allMatches.filter((match) => match.winnerId != null).length
+  const finalRound = data.rounds.find((round) => round.round === FINAL_ROUND) ?? data.rounds[data.rounds.length - 1]
   const editing = editingId != null
     ? data.rounds.flatMap((round) => round.matches.map((match) => ({ match, roundName: round.name }))).find((entry) => entry.match.id === editingId) ?? null
     : null
@@ -613,7 +655,7 @@ export function PreseasonBracket({
       <div className="rounded-xl border border-white/8 bg-[#0d151d] p-4 md:p-6">
         <div className="overflow-x-auto pb-1">
           <div
-            className="mx-auto [--col-gap:24px] [--col-w:148px] xl:[--col-gap:32px] xl:[--col-w:200px]"
+            className="mx-auto [--col-gap:24px] [--col-w:148px] xl:[--col-w:170px]"
             style={{ width: `calc(${COLUMN_COUNT} * var(--col-w) + ${COLUMN_COUNT - 1} * var(--col-gap))` }}
           >
             <div
@@ -632,6 +674,11 @@ export function PreseasonBracket({
                   </div>
                 )
               })}
+              <div className="min-w-0">
+                <p className="truncate text-[10px] font-bold uppercase tracking-[.16em] text-white/40">Juara</p>
+                <p className="mt-0.5 text-[10px] leading-snug text-white/50">{finalRound.dateLabel}</p>
+                <p className="mt-0.5 text-[10px] text-white/25">{data.champion ? 'Final selesai' : 'Menunggu final'}</p>
+              </div>
             </div>
 
             <div className="relative" style={{ height: BRACKET_H }}>
@@ -654,10 +701,11 @@ export function PreseasonBracket({
                   />
                 )),
               )}
+              <ChampionCard champion={data.champion} />
             </div>
           </div>
         </div>
-        <p className="mt-3 text-[10px] text-white/30 min-[965px]:hidden">Geser ke samping untuk melihat seluruh bracket.</p>
+        <p className="mt-3 text-[10px] text-white/30 min-[1140px]:hidden">Geser ke samping untuk melihat seluruh bracket.</p>
       </div>
 
       {editing && (
